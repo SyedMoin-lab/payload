@@ -90,6 +90,7 @@ export function convertLexicalNodesToPlaintext({
         node.type === 'paragraph' ||
         node.type === 'heading' ||
         node.type === 'list' ||
+        node.type === 'quote' ||
         node.type === 'table'
       ) {
         if (plainTextArray?.length) {
