@@ -7,6 +7,7 @@ import type {
   SerializedTextNode,
   SerializedLineBreakNode,
   SerializedHeadingNode,
+  SerializedQuoteNode,
   SerializedListItemNode,
   SerializedListNode,
   SerializedTableRowNode,
@@ -67,6 +68,17 @@ function headingNode(children: DefaultNodeTypes[]): SerializedHeadingNode {
     indent: 0,
     textFormat: 0,
     tag: 'h1',
+    version: 1,
+  }
+}
+
+function quoteNode(children: DefaultNodeTypes[]): SerializedQuoteNode {
+  return {
+    type: 'quote',
+    children,
+    direction: 'ltr',
+    format: '',
+    indent: 0,
     version: 1,
   }
 }
@@ -218,6 +230,21 @@ describe('convertLexicalToPlaintext', () => {
     })
 
     expect(plaintext).toBe('Basic text\n\nNext block-node')
+  })
+
+  it('ensure new lines are added between quotes and other blocks', () => {
+    const data: DefaultTypedEditorState = rootNode([
+      paragraphNode([textNode('She said:')]),
+      quoteNode([textNode('First quote')]),
+      quoteNode([textNode('Second quote')]),
+      paragraphNode([textNode('Next block-node')]),
+    ])
+
+    const plaintext = convertLexicalToPlaintext({
+      data,
+    })
+
+    expect(plaintext).toBe('She said:\n\nFirst quote\n\nSecond quote\n\nNext block-node')
   })
 
   it('ensure new lines are added between list items and lists', () => {
