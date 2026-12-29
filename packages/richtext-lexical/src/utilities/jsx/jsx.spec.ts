@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { linesFromStartToContentAndPropsString } from '../../features/blocks/server/markdown/linesFromMatchToContentAndPropsString.js'
 import { extractPropsFromJSXPropsString } from './extractPropsFromJSXPropsString.js'
 import { propsToJSXString } from './jsx.js'
 
@@ -150,6 +151,33 @@ there\` }]}`,
           key: [1, 2, { hello: 'Hello\nthere' }],
         },
       },
+      {
+        input: 'size="5&quot; pipe"',
+        output: {
+          size: '5" pipe',
+        },
+      },
+      {
+        input: `link={{"label": "Note: it's new", "url": "https://example.com"}} update`,
+        output: {
+          link: { label: "Note: it's new", url: 'https://example.com' },
+          update: true,
+        },
+      },
+      {
+        input: 'object={{"text": "a } b { \\"c"}} update',
+        output: {
+          object: { text: 'a } b { "c' },
+          update: true,
+        },
+      },
+      {
+        input: `items={["it's", "a ] b } c", "https://example.com"]} update`,
+        output: {
+          items: ["it's", 'a ] b } c', 'https://example.com'],
+          update: true,
+        },
+      },
     ]
 
     for (const { input, output } of INPUT_AND_OUTPUT) {
@@ -170,5 +198,19 @@ there\` }]}`,
         expect(propsString.replaceAll(' ', '')).toBe(input.replaceAll(' ', ''))
       })
     }
+  })
+
+  it('finds the end of a tag that has an escaped quote in an object prop', () => {
+    const propsString = propsToJSXString({ props: { object: { size: '5" pipe' } } })
+    const line = `<Block ${propsString}/> after`
+
+    const result = linesFromStartToContentAndPropsString({
+      lines: [line],
+      startLineIndex: 0,
+      startMatch: line.match(/<Block/)!,
+    })
+
+    expect(result.propsString.trim()).toBe(propsString)
+    expect(result.afterEndLine).toBe(' after')
   })
 })

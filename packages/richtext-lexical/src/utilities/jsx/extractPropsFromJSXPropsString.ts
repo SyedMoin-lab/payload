@@ -65,24 +65,45 @@ function handleValue(propsString: string, startIndex: number): { newIndex: numbe
   }
 }
 
-function handleArray(propsString: string, startIndex: number): { newIndex: number; value: any } {
+/**
+ * Reads up to the bracket that closes the one at `startIndex`. Brackets inside strings don't count.
+ */
+function readBracketContent(
+  propsString: string,
+  startIndex: number,
+): { content: string; newIndex: number } {
+  const open = propsString[startIndex]
+  const close = open === '[' ? ']' : '}'
   let bracketCount = 1
-  let value = ''
+  let quoteChar: null | string = null
   let i = startIndex + 1
 
-  while (i < propsString.length && bracketCount > 0) {
-    if (propsString[i] === '[') {
+  while (i < propsString.length) {
+    const char = propsString[i]!
+
+    if (quoteChar) {
+      if (char === '\\') {
+        i++
+      } else if (char === quoteChar) {
+        quoteChar = null
+      }
+    } else if (char === '"' || char === "'" || char === '`') {
+      quoteChar = char
+    } else if (char === open) {
       bracketCount++
-    } else if (propsString[i] === ']') {
-      bracketCount--
-    }
-    if (bracketCount > 0) {
-      value += propsString[i]
+    } else if (char === close && --bracketCount === 0) {
+      break
     }
     i++
   }
 
-  return { newIndex: i, value: JSOX.parse(`[${value}]`) }
+  return { content: propsString.slice(startIndex + 1, i), newIndex: i + 1 }
+}
+
+function handleArray(propsString: string, startIndex: number): { newIndex: number; value: any } {
+  const { content, newIndex } = readBracketContent(propsString, startIndex)
+
+  return { newIndex, value: JSOX.parse(`[${content}]`) }
 }
 
 function handleQuotedString(
@@ -99,37 +120,13 @@ function handleQuotedString(
     value += propsString[i]
     i++
   }
-  return { newIndex: i, value }
+  return { newIndex: i, value: value.replaceAll('&quot;', '"') }
 }
 
 function handleObject(propsString: string, startIndex: number): { newIndex: number; value: any } {
-  let bracketCount = 1
-  let value = ''
-  let i = startIndex + 1
+  const { content, newIndex } = readBracketContent(propsString, startIndex)
 
-  while (i < propsString.length && bracketCount > 0) {
-    if (propsString[i] === '{') {
-      bracketCount++
-    } else if (propsString[i] === '}') {
-      bracketCount--
-    }
-    if (bracketCount > 0) {
-      value += propsString[i]
-    }
-    i++
-  }
-
-  return { newIndex: i, value: parseObject(value) }
-}
-
-function parseObject(objString: string): Record<string, any> {
-  if (objString[0] !== '{') {
-    return JSOX.parse(objString)
-  }
-
-  const result = JSOX.parse(objString.replace(/(\w+):/g, '"$1":'))
-
-  return result
+  return { newIndex, value: JSOX.parse(content) }
 }
 
 function handleUnquotedString(

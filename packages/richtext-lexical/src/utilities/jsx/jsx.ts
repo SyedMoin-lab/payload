@@ -20,10 +20,10 @@ export function propsToJSXString({ props }: { props: Record<string, any> }): str
     } else if (value !== null && typeof value === 'object') {
       if (Array.isArray(value)) {
         // Handle array props
-        propsArray.push(`${key}={[${value.map((v) => JSON.stringify(v, replacer)).join(', ')}]}`)
+        propsArray.push(`${key}={[${value.map((v) => JSON.stringify(v)).join(', ')}]}`)
       } else {
         // Handle complex object props
-        propsArray.push(`${key}={${JSON.stringify(value, replacer)}}`)
+        propsArray.push(`${key}={${JSON.stringify(value)}}`)
       }
     }
   }
@@ -34,14 +34,6 @@ export function propsToJSXString({ props }: { props: Record<string, any> }): str
 // Helper function to escape quotes in string values
 function escapeQuotes(str: string): string {
   return str.replace(/"/g, '&quot;')
-}
-
-// Custom replacer function for JSON.stringify to handle single quotes
-function replacer(key: string, value: any): any {
-  if (typeof value === 'string') {
-    return value.replace(/'/g, "\\'")
-  }
-  return value
 }
 
 /**
