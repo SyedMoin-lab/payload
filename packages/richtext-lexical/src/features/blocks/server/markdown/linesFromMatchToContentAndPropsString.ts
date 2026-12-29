@@ -67,6 +67,13 @@ export function linesFromStartToContentAndPropsString({
       const nextChar = line[charIndex + 1]
 
       if (!isWithinContent) {
+        // In the strings of an object or array prop, a backslash escapes the next character
+        if (char === '\\' && quoteChar && bracketCount > 0) {
+          propsString += char + (nextChar ?? '')
+          charIndex += 2
+          continue
+        }
+
         if (char === '{' && !quoteChar) {
           bracketCount++
         } else if (char === '}' && !quoteChar) {
